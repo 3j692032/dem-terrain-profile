@@ -87,6 +87,10 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
 .row{display:flex;gap:9px}
 .row>*{flex:1;min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
+.paper-custom{margin-top:9px;max-width:330px}
+.paper-custom-row{display:flex;align-items:center;gap:8px}
+.paper-custom-row input[type=number]{width:calc(50% - 14px);flex:1 1 0;min-width:0}
+.paper-custom-x{color:var(--faint);font-size:14px;line-height:1;flex:0 0 auto}
 .hint{font-size:11px;line-height:1.6;color:var(--tx3);margin:8px 0 0}
 .hint b{color:var(--ink);font-weight:600}
 
@@ -523,6 +527,7 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
             <option value="a4w">A4 宽幅 297 × 180 mm</option>
             <option value="a4">A4 横版 297 × 210 mm</option>
             <option value="a3">A3 横版 420 × 297 mm</option>
+            <option value="custom">自定义图幅 mm</option>
           </select>
         </div>
         <div class="field">
@@ -531,6 +536,7 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
             <option value="pine">松墨 · 青绿</option>
             <option value="ochre">暖赭 · 赭石</option>
             <option value="blue">蓝图 · 靛青</option>
+            <option value="black">全黑 · 反白</option>
           </select>
         </div>
         <div class="field">
@@ -543,6 +549,14 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
             <option value="png">PNG（写入 ppi）</option>
             <option value="jpg">JPG（高质量）</option>
           </select>
+        </div>
+      </div>
+      <div class="field paper-custom" id="customPaperWrap" hidden>
+        <label class="lb" for="inpPaperW">自定义图幅 <span class="lb-note">宽 × 高，单位 mm（140–2000 × 100–1000）</span></label>
+        <div class="paper-custom-row">
+          <input type="number" id="inpPaperW" value="320" min="140" max="2000" step="1" aria-label="图幅宽度 mm">
+          <span class="paper-custom-x">×</span>
+          <input type="number" id="inpPaperH" value="160" min="100" max="1000" step="1" aria-label="图幅高度 mm">
         </div>
       </div>
       <div class="field" style="margin-top:10px">
@@ -672,7 +686,7 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
           <h4>② 勾画或导入剖面线</h4>
           <p>点「重新勾画」后在地图上逐点单击，≥2 点自动出剖面；拖动圆点微调，双击地图或按 Enter 完成，Backspace 撤销。导入支持 <b>DXF、SHP（可带 .prj 或 ZIP）、KML、KMZ、GeoJSON、GPX</b>；线文件含多条线时取最长的一条（优先 PROFILE / 剖面 图层）。</p>
           <h4>③ 调整成图</h4>
-          <p>比例尺选「自动适配」会按图幅自动取整比例（下拉中标注实际比例）；也可指定 1:N 或自定义。所选比例超出图幅时，图幅会自动加宽以保持比例不变；明显超出单幅上限或过窄而无法原样采用的比例会置灰并注明原因。垂向放大选「自动」会按起伏自动选取合适倍数；手动放大若超出图框，会按可行的最大倍数出图并在提示中说明实际倍数。成图在剖面图内空白处标注<b>剖面线方位角</b>（角度楔形符号：度数 + 水平基线 + 45° 斜线，自正北顺时针，A→B 前进方向）：起始点 A 附近另标剖面线<b>总方位角</b>（与分段方位同款符号：同尺寸、同墨色、同基线，度数写在楔形左段空白内，前缀「总方位」置于符号左侧同一基线上）；折线相邻段转向 ≥ 20° 处分段另标该段方位，符号随剖面形态自动在曲线上方空白处择位，避让曲线、极值标注与端点徽标，并始终位于图框内。<b>线段比例尺</b>位于图名下方居中（两段式，刻度取整，仅末端标注单位）。</p>
+          <p><b>图幅尺寸</b>可选内置横幅 / A4 / A3，也可选「自定义图幅 mm」直接输入宽 × 高（140–2000 × 100–1000 mm），修改后预览、导出像素与成图 DXF 同步更新。比例尺选「自动适配」会按图幅自动取整比例（下拉中标注实际比例）；也可指定 1:N 或自定义。所选比例超出图幅时，图幅会自动加宽以保持比例不变；明显超出单幅上限或过窄而无法原样采用的比例会置灰并注明原因。垂向放大选「自动」会按起伏自动选取合适倍数；手动放大若超出图框，会按可行的最大倍数出图并在提示中说明实际倍数。成图在剖面图内空白处标注<b>剖面线方位角</b>（角度楔形符号：度数 + 水平基线 + 45° 斜线，自正北顺时针，A→B 前进方向）：起始点 A 附近另标剖面线<b>总方位角</b>（与分段方位同款符号：同尺寸、同墨色、同基线，度数写在楔形左段空白内，前缀「总方位」置于符号左侧同一基线上）；折线相邻段转向 ≥ 20° 处分段另标该段方位，符号随剖面形态自动在曲线上方空白处择位，避让曲线、极值标注与端点徽标，并始终位于图框内。<b>线段比例尺</b>位于图名下方居中（两段式，刻度取整，仅末端标注单位）。</p>
         </div>
         <div>
           <h4>④ 导出成果</h4>
@@ -788,6 +802,7 @@ const S = {
     crsMode: 'auto', cm: 114,
     dxfCrs: 'auto', dxfCm: 114, dxfGrid: 512,
     scaleMode: 'auto', scaleCustom: 50000, ve: 'auto', paper: 'banner',
+    paperWCustom: 320, paperHCustom: 160,
     dpi: 300, imgFmt: 'png', theme: 'pine', title: DEFAULT_PLACE.title, titleTouched: false,
     grid: true, extrema: true
   },
@@ -1022,10 +1037,12 @@ function loadPrefs() {
     if (p.scaleMode === 'auto' || p.scaleMode === 'custom' || +p.scaleMode >= 200) c.scaleMode = String(p.scaleMode);
     if (+p.scaleCustom >= 200 && +p.scaleCustom <= 2000000) c.scaleCustom = +p.scaleCustom;
     if (p.ve === 'auto' || +p.ve > 0) c.ve = String(p.ve);
-    if (['banner', 'a4w', 'a4', 'a3'].includes(p.paper)) c.paper = p.paper;
+    if (['banner', 'a4w', 'a4', 'a3', 'custom'].includes(p.paper)) c.paper = p.paper;
+    if (+p.paperWCustom >= PAPER_CUSTOM_LIMIT.w[0] && +p.paperWCustom <= PAPER_CUSTOM_LIMIT.w[1]) c.paperWCustom = Math.round(+p.paperWCustom);
+    if (+p.paperHCustom >= PAPER_CUSTOM_LIMIT.h[0] && +p.paperHCustom <= PAPER_CUSTOM_LIMIT.h[1]) c.paperHCustom = Math.round(+p.paperHCustom);
     if (+p.dpi >= 72 && +p.dpi <= 1200) c.dpi = Math.round(+p.dpi);
     if (['png', 'jpg'].includes(p.imgFmt)) c.imgFmt = p.imgFmt;
-    if (['pine', 'ochre', 'blue'].includes(p.theme)) c.theme = p.theme;
+    if (['pine', 'ochre', 'blue', 'black'].includes(p.theme)) c.theme = p.theme;
     if (typeof p.grid === 'boolean') c.grid = p.grid;
     if (typeof p.extrema === 'boolean') c.extrema = p.extrema;
     if (p.base === 'none') c.base = 'esriImg';
@@ -1038,6 +1055,7 @@ function savePrefs() {
       demSrc: c.demSrc === 'custom' ? 'mapterhorn' : c.demSrc, demZoom: c.demZoom, base: c.base, overlay: c.overlay,
       crsMode: c.crsMode, cm: c.cm, dxfCrs: c.dxfCrs, dxfCm: c.dxfCm, dxfGrid: c.dxfGrid,
       scaleMode: c.scaleMode, scaleCustom: c.scaleCustom, ve: c.ve, paper: c.paper,
+      paperWCustom: c.paperWCustom, paperHCustom: c.paperHCustom,
       dpi: c.dpi, imgFmt: c.imgFmt, theme: c.theme, grid: c.grid, extrema: c.extrema
     }));
   } catch (e) { /* ignore */ }
@@ -2697,6 +2715,20 @@ const PAPER_SPECS = {
   a4: { w: 297, h: 210, name: 'A4 横版 297 × 210 mm' },
   a3: { w: 420, h: 297, name: 'A3 横版 420 × 297 mm' }
 };
+/* 自定义图幅范围（mm）：下限保证标题 / 比例尺 / 图框 / 脚注与方位符号可正常排布，
+   上限配合导出像素保护（W ≤ 16500、H ≤ 12000、W×H ≤ 1.1 亿 px） */
+const PAPER_CUSTOM_LIMIT = { w: [140, 2000], h: [100, 1000] };
+function paperSpec() {
+  const c = S.cfg;
+  if (c.paper === 'custom') {
+    return {
+      w: clamp(Math.round(+c.paperWCustom || 320), PAPER_CUSTOM_LIMIT.w[0], PAPER_CUSTOM_LIMIT.w[1]),
+      h: clamp(Math.round(+c.paperHCustom || 160), PAPER_CUSTOM_LIMIT.h[0], PAPER_CUSTOM_LIMIT.h[1]),
+      name: '自定义图幅'
+    };
+  }
+  return PAPER_SPECS[c.paper] || PAPER_SPECS.banner;
+}
 const SCALE_NICE = [200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 75000, 100000, 150000, 200000, 250000, 300000, 400000, 500000, 750000, 1000000, 1500000, 2000000];
 const VE_NICE = [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000];
 const MAX_CHART_W = 640; // 单幅剖面最大宽度（mm）
@@ -2716,6 +2748,11 @@ const THEMES = {
     key: 'blue', name: '蓝图', paper: '#fbfcfa', paperRgb: [251, 252, 250],
     ink: '#14293c', ink2: '#33495f', sub: '#5c6e81', frame: '#1d3449',
     line: '#1f4f7a', lineRgb: [31, 79, 122], deep: '#143a5c', accent: '#c2562f', accentRgb: [194, 86, 47]
+  },
+  black: {
+    key: 'black', name: '全黑 · 反白', paper: '#000000', paperRgb: [0, 0, 0],
+    ink: '#f5f8f6', ink2: '#d7e0da', sub: '#9faea6', frame: '#e8eeea',
+    line: '#ffffff', lineRgb: [255, 255, 255], deep: '#e2eae5', accent: '#ff8b5e', accentRgb: [255, 139, 94]
   }
 };
 const FONT_TITLE = '"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif';
@@ -2847,7 +2884,7 @@ function computeExtrema(L, prof) {
    ===================================================================== */
 function computeLayout(prof) {
   const c = S.cfg, th = THEMES[c.theme] || THEMES.pine;
-  const spec = PAPER_SPECS[c.paper] || PAPER_SPECS.banner;
+  const spec = paperSpec();
   const baseW = spec.w, baseH = spec.h, D = prof.D;
   const INSET = 9.5, OUTER = 6.4;
   const titleSize = clamp(baseW / 47, 5.4, 8.4);
@@ -3133,7 +3170,7 @@ function computeLayout(prof) {
   const f2R = `山边拾记 · DEM 地形剖面出图台　${todayStr()}`;
 
   return {
-    paperW, paperH: baseH, baseW, baseH, extended: paperExt, inset: INSET, outer: OUTER, innerW, innerBottom,
+    paperW, paperH: baseH, baseW, baseH, customPaper: c.paper === 'custom', extended: paperExt, inset: INSET, outer: OUTER, innerW, innerBottom,
     title, subtitle, titleSize, subSize, titleBase, subBase, footSepY, foot1Y, foot2Y, plotTop, chartTopMin,
     D, N, reqN, scaleAuto, ve, veAuto, veReq, yMin, yMax, yStep, yDec, yRange, xStep, xTicks, xKm, xDec, yTicks,
     chart: { x0: chartX0, x1: chartX1, yT: chartYT, yB: chartYB, w: chartW, h: usedH },
@@ -3207,16 +3244,16 @@ function buildScene(L, prof) {
     const anchorX = clamp(it.X, it.bx + 1.8, it.bx + it.bw - 1.8);
     const boxEdgeY = it.up ? it.by + it.bh : it.by;
     if (Math.abs(it.Y - boxEdgeY) > 1.2) P({ k: 'line', x1: it.X, y1: it.Y, x2: anchorX, y2: boxEdgeY, s: it.col, sa: .8, lw: .18, ly: 'ANNO' });
-    P({ k: 'circle', x: it.X, y: it.Y, r: 1.05, f: it.col, s: '#ffffff', lw: .34, ly: 'ANNO' });
-    P({ k: 'rect', x: it.bx, y: it.by, w: it.bw, h: it.bh, r: 1.15, f: '#ffffff', fa: .92, s: it.col, sa: .55, lw: .16, ly: 'ANNO' });
+    P({ k: 'circle', x: it.X, y: it.Y, r: 1.05, f: it.col, s: th.paper, lw: .34, ly: 'ANNO' });
+    P({ k: 'rect', x: it.bx, y: it.by, w: it.bw, h: it.bh, r: 1.15, f: th.paper, fa: .92, s: it.col, sa: .55, lw: .16, ly: 'ANNO' });
     P({ k: 'text', x: it.bx + it.bw / 2, y: it.by + it.bh / 2 + 0.06, t: it.txt, size: 2.5, c: th.ink, a: 'center', v: 'mid', w: 600, ly: 'ANNO' });
   }
 
   /* 起点 A / 终点 B 徽标 */
   const badge = (s, t, col) => {
     const X = L.mmX(s.dist), Y = L.mmY(s.elev);
-    P({ k: 'circle', x: X, y: Y, r: 2.05, f: col, s: '#ffffff', lw: .42, ly: 'ANNO' });
-    P({ k: 'text', x: X, y: Y + 0.06, t, size: 2.28, c: '#ffffff', a: 'center', v: 'mid', w: 700, ly: 'ANNO' });
+    P({ k: 'circle', x: X, y: Y, r: 2.05, f: col, s: th.paper, lw: .42, ly: 'ANNO' });
+    P({ k: 'text', x: X, y: Y + 0.06, t, size: 2.28, c: th.paper, a: 'center', v: 'mid', w: 700, ly: 'ANNO' });
   };
   badge(prof.samples[0], 'A', th.deep);
   badge(prof.samples[prof.n - 1], 'B', th.accent);
@@ -3231,7 +3268,7 @@ function buildScene(L, prof) {
       const it = br.items[k], X = it.X0;
       const idx = clamp(Math.round(it.d0 / L.D * (prof.n - 1)), 0, prof.n - 1);
       const Y = L.mmY(prof.samples[idx].elev);
-      P({ k: 'circle', x: X, y: Y, r: .8, f: '#ffffff', s: cxCol, lw: .3, ly: 'ANNO' });
+      P({ k: 'circle', x: X, y: Y, r: .8, f: th.paper, s: cxCol, lw: .3, ly: 'ANNO' });
     }
     const tt = br.total;
     if (tt) {
@@ -3354,7 +3391,7 @@ function drawHoverMark(ctx, L, prof, idx) {
   ctx.beginPath(); ctx.moveTo(X, ch.yT); ctx.lineTo(X, ch.yB); ctx.stroke();
   ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(X, Y, 1.55, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.fillStyle = th.paper; ctx.fill();
   ctx.strokeStyle = th.line; ctx.lineWidth = .46; ctx.stroke();
   ctx.restore();
 }
@@ -4037,7 +4074,7 @@ function updateFitNote() {
   let html = `水平比例尺 <b>1 : ${fmtInt(L.N)}</b>（${L.scaleAuto ? '自动适配' : '按所选比例'}）　·　垂向放大 <b>${fmtVe(L.ve)}×</b>（${L.veAuto ? '自动适配起伏' : '手动指定'}），垂向比例尺约 1 : ${fmtInt(Math.round(L.N / L.ve))}。`;
   let lvl = 0;
   for (const n of L.notes) { html += `<br>${n.text}`; if (n.level === 'err') lvl = 2; else if (n.level === 'warn' && lvl < 2) lvl = 1; }
-  if (L.extended) html += `<br>图幅已自动加宽至 <b>${Math.round(L.paperW)} × ${Math.round(L.paperH)} mm</b>，以保持所选比例不变。`;
+  if (L.extended) html += `<br>${L.customPaper ? '按所选比例，自定义图幅已自动加宽' : '图幅已自动加宽'}至 <b>${Math.round(L.paperW)} × ${Math.round(L.paperH)} mm</b>，以保持所选比例不变。`;
   el.className = 'fit-note' + (lvl === 2 ? ' err' : lvl === 1 ? ' warn' : '');
   el.innerHTML = html;
 }
@@ -4385,7 +4422,12 @@ function syncControls() {
   const veVals = Array.from($id('selVE').options).map(o => o.value);
   if (!veVals.includes(String(c.ve))) { if (+c.ve > 0) { const opt = document.createElement('option'); opt.value = String(+c.ve); opt.textContent = fmtVe(+c.ve) + '×'; $id('selVE').appendChild(opt); } else c.ve = 'auto'; }
   $id('selVE').value = String(c.ve);
+  const paperVals = Array.from($id('selPaper').options).map(o => o.value);
+  if (!paperVals.includes(c.paper)) c.paper = 'banner';
   $id('selPaper').value = c.paper;
+  $id('customPaperWrap').hidden = c.paper !== 'custom';
+  $id('inpPaperW').value = c.paperWCustom;
+  $id('inpPaperH').value = c.paperHCustom;
   $id('selTheme').value = c.theme;
   $id('inpDpi').value = c.dpi;
   $id('selImgFmt').value = c.imgFmt;
@@ -4467,7 +4509,33 @@ function bindAll() {
     S.cfg.scaleCustom = v; $id('inpScaleCustom').value = v; applyLayoutChange();
   });
   on('selVE', 'change', e => { S.cfg.ve = e.target.value; savePrefs(); applyLayoutChange(); });
-  on('selPaper', 'change', e => { S.cfg.paper = e.target.value; savePrefs(); applyLayoutChange(); });
+  on('selPaper', 'change', e => {
+    S.cfg.paper = e.target.value;
+    $id('customPaperWrap').hidden = S.cfg.paper !== 'custom';
+    savePrefs(); applyLayoutChange();
+  });
+  const applyCustomPaper = (which, commit) => {
+    const wEl = $id('inpPaperW'), hEl = $id('inpPaperH');
+    const [wMin, wMax] = PAPER_CUSTOM_LIMIT.w, [hMin, hMax] = PAPER_CUSTOM_LIMIT.h;
+    const rawW = Math.round(+wEl.value), rawH = Math.round(+hEl.value);
+    if (commit) {
+      S.cfg.paperWCustom = wEl.value.trim() === '' ? S.cfg.paperWCustom : clamp(isFinite(rawW) ? rawW : S.cfg.paperWCustom, wMin, wMax);
+      S.cfg.paperHCustom = hEl.value.trim() === '' ? S.cfg.paperHCustom : clamp(isFinite(rawH) ? rawH : S.cfg.paperHCustom, hMin, hMax);
+      wEl.value = S.cfg.paperWCustom; hEl.value = S.cfg.paperHCustom;
+      S.cfg.paper = 'custom'; $id('selPaper').value = 'custom'; $id('customPaperWrap').hidden = false;
+      savePrefs(); applyLayoutChange(); return;
+    }
+    if (which === 'w' && isFinite(rawW) && rawW >= wMin && rawW <= wMax) S.cfg.paperWCustom = rawW;
+    else if (which === 'h' && isFinite(rawH) && rawH >= hMin && rawH <= hMax) S.cfg.paperHCustom = rawH;
+    else return;
+    S.cfg.paper = 'custom';
+    if ($id('selPaper').value !== 'custom') { $id('selPaper').value = 'custom'; $id('customPaperWrap').hidden = false; }
+    savePrefs(); applyLayoutChange();
+  };
+  on('inpPaperW', 'input', debounce(() => applyCustomPaper('w', false), 240));
+  on('inpPaperW', 'change', () => applyCustomPaper('w', true));
+  on('inpPaperH', 'input', debounce(() => applyCustomPaper('h', false), 240));
+  on('inpPaperH', 'change', () => applyCustomPaper('h', true));
   on('selTheme', 'change', e => { S.cfg.theme = e.target.value; savePrefs(); applyLayoutChange(); });
   on('inpDpi', 'input', debounce(() => {
     const v = Math.round(+$id('inpDpi').value); if (!isFinite(v)) return;
