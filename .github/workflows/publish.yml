@@ -32,6 +32,9 @@ jobs:
           grep -q "DEM 地形剖面出图台" index.html
           grep -q "总方位" index.html
           grep -q "DXF 地形图选项" index.html
+          grep -q "自定义图幅" index.html
+          grep -q "全黑 · 反白" index.html
+          grep -q "inpPaperW" index.html
           grep -q "pHYs" index.html
           grep -q "simfang.ttf" index.html
           grep -q "关注公众号，获取更多 GIS 实用工具、工程计算表、规范条文解读与避坑实录。" index.html
@@ -42,7 +45,7 @@ jobs:
           mkdir -p dist
           python3 - <<'PY'
           import glob, zipfile
-          with zipfile.ZipFile('dist/dem-terrain-profile-v2026.12.30.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+          with zipfile.ZipFile('dist/dem-terrain-profile-v2026.12.30.1.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
               z.write('index.html', 'DEM地形剖面出图台.html')
               z.write('README.md', 'README.md')
               z.write('assets/wechat-avatar.jpg', 'assets/wechat-avatar.jpg')
@@ -57,26 +60,28 @@ jobs:
       - name: Create or update Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2026.12.30
+          tag_name: v2026.12.30.1
           target_commitish: main
-          name: DEM 地形剖面出图台 v2026.12.30
+          name: DEM 地形剖面出图台 v2026.12.30.1
           body: |
-            ## DEM 地形剖面出图台 v2026.12.30
+            ## DEM 地形剖面出图台 v2026.12.30.1
 
             单文件离线 HTML 地形剖面出图工具：在线 / 自定义 DEM 或从 DXF 地形图生成 DEM 后直接采高程，地图上勾画或导入剖面线，实时生成带完整整饰的剖面图，默认 **300 ppi** 导出 PNG / JPG，并可导出成图 DXF、剖面线 DXF、剖面线 SHP 与采样点 CSV。
+
+            **v2026.12.30.1 更新**：新增「自定义图幅」与「全黑 · 反白」主题。自定义图幅支持 140–2000 × 100–1000 mm 任意宽高，输入即联动版面、导出像素与成图 DXF 图框，并持久化到本地偏好；全黑主题为纯黑纸底 + 白色剖面曲线与图框，同步反白极值与端点标注，PNG 与成图 DXF 均按主题输出真彩色。
 
             **v2026.12.30 更新**：新增「导入 DXF 地形图生成 DEM」，支持仅高程点、仅等高线、高程点与等高线混合三种场景；自动识别坐标系并给出解析报告与异常处理提示。原在线 DEM、自定义 DEM、剖面线导入与全部导出功能保持不变。
 
             - 在线使用：https://3j692032.github.io/dem-terrain-profile/
-            - 下载 `dem-terrain-profile-v2026.12.30.zip`，解压后双击 `DEM地形剖面出图台.html` 即可使用（附 README、Word 与 PDF 操作说明书、公众号头像与二维码、5 张示例图）
-            - 操作说明书：`docs/DEM地形剖面出图台操作说明书.docx` 与同名 `.pdf`（25 页，12 图 13 表）
+            - 下载 `dem-terrain-profile-v2026.12.30.1.zip`，解压后双击 `DEM地形剖面出图台.html` 即可使用（附 README、Word 与 PDF 操作说明书、公众号头像与二维码、6 张示例图）
+            - 操作说明书：`docs/DEM地形剖面出图台操作说明书.docx` 与同名 `.pdf`（26 页，12 图 13 表）
 
             ### 主要功能
 
             - **DEM 数据源**：Mapterhorn（512 px Terrarium，默认 12 级约 18 m）、AWS Terrain（256 px，最高 15 级）、Open-Meteo（Copernicus GLO-90，约 90 m）；自定义 GeoTIFF / ASC / XYZ / 网格 JSON；**DXF 地形图生成 DEM**；在线底图仅用于选线定位。
             - **DXF 地形图生成 DEM**：提取 `POINT` 的 Z 值、数值高程注记与等高线组码 38 标高（含 bulge 圆弧段），支持仅高程点 / 仅等高线 / 混合三种输入；按 `$DWGCODEPAGE` 自动解码，自动识别经纬度、8 位带号高斯 3° / 6° 带与 6 位东坐标并反算到 WGS84，也可手动指定中央经线与格网上限；原投影米制坐标下空间桶 IDW + 最近值补空，侧栏常驻解析报告；对缺失高程、无效要素、重复点、坐标系异常与注记掩膜轮廓给出明确处理或提示。实测样例（76 MB，128 高程点 + 524 条等高线 / 1,724,549 顶点，高斯 38 带）生成 514×224 格网（约 2.6 m）约 5.7 秒，与独立高程点对比混合场景 MAE 0.40 m / RMSE 0.67 m。
             - **剖面线**：地图上逐点单击勾画（≥2 点出剖面、拖动微调、双击或 Enter 完成、反向、清除）；导入支持 DXF / SHP（可带 .prj 或 ZIP）/ KML / KMZ / GeoJSON / GPX；自动识别经纬度、8 位带号东坐标与 6 位东坐标，支持指定 UTM / 中央经线重算。
-            - **成图设置**：水平比例尺自动适配 / 档位 / 自定义 1:N（超出图幅自动加宽保比例），垂向放大自动或 1×–50×；四档图幅（横幅 320×160 mm 默认、A4 宽幅、A4、A3）；三套配色（松墨 · 青绿 / 暖赭 · 赭石 / 蓝图 · 靛青）；72–1200 ppi（默认 300）。
+            - **成图设置**：水平比例尺自动适配 / 档位 / 自定义 1:N（超出图幅自动加宽保比例），垂向放大自动或 1×–50×；五档图幅（横幅 320×160 mm 默认、A4 宽幅、A4、A3，以及 140–2000 × 100–1000 mm 自定义图幅）；四套配色（松墨 · 青绿 / 暖赭 · 赭石 / 蓝图 · 靛青 / 全黑 · 反白）；72–1200 ppi（默认 300）。
             - **图面整饰**：总方位与分段方位同款角度楔形符号（同尺寸、同墨色、同基线，自动避让曲线、极值标注与端点徽标）；线段比例尺仅末端标单位；最高 / 最低点标注带里程；图廓下列数据来源、起止点坐标、采样点数、间距、垂向放大与出图日期。
             - **导出成果**：300 ppi PNG（写入 pHYs）/ JPG；成图 DXF（AC1021 / UTF-8、仿宋，补齐 LAYER 打印样式句柄 390、0 层一次定义与 DIMSTYLE，AutoCAD 2026 实测 DXFIN 0 错误）；剖面线 DXF；剖面线 SHP（ZIP 内含 shp/shx/dbf/prj/cpg，PolyLineZ）；采样点 CSV（UTF-8 BOM）。
 
@@ -85,7 +90,7 @@ jobs:
             - DEM 为公开数字高程模型（约 18–90 m），或由本地 DXF 地形图高程点 / 等高线插值得到的格网，剖面为沿折线等距采样 + 双线性插值，不是实测断面；不替代地质分层、钻探与工程判断。
             - 不内置行政界线；底图与 DEM 版权归各自权利人，在线底图仅作选线定位，请勿批量抓取瓦片；拖入的 DEM 与剖面线文件只在浏览器本地解析、不上传。
             - 成图不构成正式测绘成果；公开出版、发布或用于行政管理的地图，须采用标准地图或依法送审取得审图号，并注明数据来源与审图号。
-          files: dist/dem-terrain-profile-v2026.12.30.zip
+          files: dist/dem-terrain-profile-v2026.12.30.1.zip
           make_latest: true
 
       - name: Prepare Pages site
