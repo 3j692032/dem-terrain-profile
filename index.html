@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="山边拾记 · 根据 DEM 勾画剖面线并生成地形剖面图：支持在线多源 DEM 与自定义 DEM（GeoTIFF / ASC / XYZ / JSON），DXF / SHP / KML / KMZ 导入剖面线，按选定比例出图，导出带 300 ppi 元数据的 PNG / JPG、成图 DXF、剖面线 DXF、SHP 与 CSV。">
+<meta name="description" content="山边拾记 · 根据 DEM 勾画剖面线并生成地形剖面图：支持在线多源 DEM 与自定义 DEM（GeoTIFF / ASC / XYZ / JSON / DXF 地形图高程点与等高线生成 DEM），DXF / SHP / KML / KMZ 导入剖面线，按选定比例出图，导出带 300 ppi 元数据的 PNG / JPG、成图 DXF、剖面线 DXF、SHP 与 CSV。">
 <title>山边剖面 · DEM 地形剖面出图台 ｜ 山边拾记</title>
 <style>
 :root{
@@ -110,6 +110,10 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
 .status.err{color:var(--err)}
 .status.err i{background:var(--err)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.dxf-report{margin-top:8px;padding:7px 9px;border-left:2px solid var(--pine);background:var(--paper-2);font-size:10.5px;line-height:1.65;color:var(--tx3)}
+.dxf-report b{color:var(--ink);font-weight:600}
+.dxf-report .dr-line{display:block}
+.dxf-report .dr-warn{color:var(--gold-d,#9a6b17)}
 
 /* line controls */
 .line-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -370,9 +374,9 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
           <span class="sc-ic"><svg class="ic ic-s"><use href="#i-cloud"/></svg></span>
           <span class="sc-t"><b>Open-Meteo</b><i>GLO-90 · 约 90 m</i></span>
         </button>
-        <button class="src-card" data-src="custom" id="srcCustom" title="导入本地 GeoTIFF / ASC / XYZ / 网格 JSON">
+        <button class="src-card" data-src="custom" id="srcCustom" title="导入本地 GeoTIFF / ASC / XYZ / 网格 JSON，或 DXF 地形图（高程点 / 等高线）生成 DEM">
           <span class="sc-ic"><svg class="ic ic-s"><use href="#i-upload"/></svg></span>
-          <span class="sc-t"><b>自定义 DEM</b><i id="customSrcMeta">GeoTIFF / ASC / XYZ</i></span>
+          <span class="sc-t"><b>自定义 DEM</b><i id="customSrcMeta">GeoTIFF / XYZ / DXF</i></span>
         </button>
       </div>
       <div class="row" style="margin-top:10px">
@@ -385,12 +389,46 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
           <select id="selBase"></select>
         </div>
       </div>
-      <div class="dem-drop" id="demDrop" tabindex="0" role="button" aria-label="导入自定义 DEM 文件">
+      <div class="dem-drop" id="demDrop" tabindex="0" role="button" aria-label="导入自定义 DEM 或 DXF 地形图文件">
         <svg class="ic ic-s"><use href="#i-upload"/></svg>
-        <span id="demDropText">拖入或点击导入自定义 DEM（.tif / .asc / .xyz / .json）</span>
+        <span id="demDropText">拖入或点击导入自定义 DEM（.tif / .asc / .xyz / .json / .dxf）</span>
       </div>
-      <input type="file" id="fileDem" accept=".tif,.tiff,.asc,.xyz,.csv,.txt,.json" hidden>
+      <input type="file" id="fileDem" accept=".tif,.tiff,.asc,.xyz,.csv,.txt,.json,.dxf" hidden>
+      <details class="adv" id="dxfDemAdv">
+        <summary>DXF 地形图选项 <span class="adv-val" id="dxfAdvVal">自动识别 · 512 格网</span></summary>
+        <div class="adv-body">
+          <div class="row">
+            <div class="field" style="margin:0">
+              <label class="lb" for="selDxfCrs">坐标系</label>
+              <select id="selDxfCrs">
+                <option value="auto">自动识别（带号 / 经纬度）</option>
+                <option value="wgs84">WGS84 / CGCS2000 经纬度</option>
+                <option value="gk3">高斯 3° 带</option>
+                <option value="gk6">高斯 6° 带</option>
+                <option value="utm">WGS84 UTM（北半球）</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0">
+              <label class="lb" for="inpDxfCm">无带号时中央经线 °E</label>
+              <input type="number" id="inpDxfCm" value="114" min="70" max="140" step="1">
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="field" style="margin:0">
+              <label class="lb" for="selDxfGrid">插值格网上限</label>
+              <select id="selDxfGrid">
+                <option value="256">256（快速）</option>
+                <option value="384">384（标准）</option>
+                <option value="512">512（精细）</option>
+                <option value="768">768（超精细）</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:8px">支持 POINT / TEXT 高程点（Z 坐标或数值注记）与 LWPOLYLINE / POLYLINE / LINE / SPLINE / ARC 等高线（组码 38 标高），自动识别仅高程点、仅等高线或混合输入；坐标反算至 WGS84 后按原投影米制格网插值。</p>
+        </div>
+      </details>
       <div class="status" id="demStatus"><i></i><span id="demStatusText">正在加载在线 DEM…</span></div>
+      <div class="dxf-report" id="dxfReport" hidden></div>
     </section>
 
     <!-- 02 LINE -->
@@ -594,7 +632,7 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
   <div class="compliance card">
     <div class="comp-col">
       <h3><svg class="ic ic-s"><use href="#i-info"/></svg>数据来源与授权</h3>
-      <p><b>DEM：</b>Mapterhorn Terrain（聚合开放高程数据，512 px Terrarium 瓦片，© Mapterhorn 及各数据源）；AWS Terrain Tiles / Mapzen（AWS Open Data，Terrarium）；Open-Meteo Elevation API（Copernicus DEM GLO-90）。<b>底图：</b>Esri World Imagery、World Topo Map、World Hillshade 与高德地图；版权归各自权利人，须遵守其服务条款，在线底图仅作选线定位，请勿大批量抓取瓦片。</p>
+      <p><b>DEM：</b>Mapterhorn Terrain（聚合开放高程数据，512 px Terrarium 瓦片，© Mapterhorn 及各数据源）；AWS Terrain Tiles / Mapzen（AWS Open Data，Terrarium）；Open-Meteo Elevation API（Copernicus DEM GLO-90）。自定义 DXF 地形图由本地浏览器解析与插值，为地形图数字化成果，非实测断面，精度受原图等高距与高程点密度限制。<b>底图：</b>Esri World Imagery、World Topo Map、World Hillshade 与高德地图；版权归各自权利人，须遵守其服务条款，在线底图仅作选线定位，请勿大批量抓取瓦片。</p>
     </div>
     <div class="comp-col">
       <h3><svg class="ic ic-s"><use href="#i-target"/></svg>地图合规提示</h3>
@@ -630,7 +668,7 @@ input:disabled,select:disabled{background:var(--surface);color:var(--faint)}
       <div class="help-grid">
         <div>
           <h4>① 选择 DEM 数据</h4>
-          <p>在线源可随时切换：<b>Mapterhorn</b>（512 px，约 18 m，默认）、<b>AWS Terrain</b>（256 px，可到 15 级）与 <b>Open-Meteo</b>（GLO-90 点位）。也可拖入自定义 DEM：GeoTIFF（WGS84 经纬度、Web Mercator、UTM / 高斯投影）、ESRI ASCII Grid（.asc）、XYZ 散点或本工具约定的网格 JSON。切换数据源后当前剖面会自动重采样。</p>
+          <p>在线源可随时切换：<b>Mapterhorn</b>（512 px，约 18 m，默认）、<b>AWS Terrain</b>（256 px，可到 15 级）与 <b>Open-Meteo</b>（GLO-90 点位）。也可拖入自定义 DEM：GeoTIFF（WGS84 经纬度、Web Mercator、UTM / 高斯投影）、ESRI ASCII Grid（.asc）、XYZ 散点或本工具约定的网格 JSON；还可直接拖入 <b>DXF 地形图</b>生成 DEM，支持仅高程点、仅等高线与两者混合三种输入：高程点取 POINT 的 Z 坐标或数值高程注记 TEXT，等高线取多段线 / 线 / 样条 / 圆弧的标高（组码 38），自动识别带号高斯 / UTM / 经纬度坐标并给出缺失高程、无效要素、重复点与坐标系异常处理报告。切换数据源后当前剖面会自动重采样。</p>
           <h4>② 勾画或导入剖面线</h4>
           <p>点「重新勾画」后在地图上逐点单击，≥2 点自动出剖面；拖动圆点微调，双击地图或按 Enter 完成，Backspace 撤销。导入支持 <b>DXF、SHP（可带 .prj 或 ZIP）、KML、KMZ、GeoJSON、GPX</b>；线文件含多条线时取最长的一条（优先 PROFILE / 剖面 图层）。</p>
           <h4>③ 调整成图</h4>
@@ -748,6 +786,7 @@ const S = {
   cfg: {
     demSrc: 'mapterhorn', demZoom: 12, base: 'esriImg', overlay: true,
     crsMode: 'auto', cm: 114,
+    dxfCrs: 'auto', dxfCm: 114, dxfGrid: 512,
     scaleMode: 'auto', scaleCustom: 50000, ve: 'auto', paper: 'banner',
     dpi: 300, imgFmt: 'png', theme: 'pine', title: DEFAULT_PLACE.title, titleTouched: false,
     grid: true, extrema: true
@@ -977,6 +1016,9 @@ function loadPrefs() {
     if (p.base === 'none' && !p.baseExplicit) c.base = 'esriImg';
     if (['auto', 'wgs84', 'gk3', 'gk6', 'utm'].includes(p.crsMode)) c.crsMode = p.crsMode;
     if (+p.cm >= 70 && +p.cm <= 140) c.cm = +p.cm;
+    if (['auto', 'wgs84', 'gk3', 'gk6', 'utm'].includes(p.dxfCrs)) c.dxfCrs = p.dxfCrs;
+    if (+p.dxfCm >= 70 && +p.dxfCm <= 140) c.dxfCm = +p.dxfCm;
+    if ([256, 384, 512, 768].includes(+p.dxfGrid)) c.dxfGrid = +p.dxfGrid;
     if (p.scaleMode === 'auto' || p.scaleMode === 'custom' || +p.scaleMode >= 200) c.scaleMode = String(p.scaleMode);
     if (+p.scaleCustom >= 200 && +p.scaleCustom <= 2000000) c.scaleCustom = +p.scaleCustom;
     if (p.ve === 'auto' || +p.ve > 0) c.ve = String(p.ve);
@@ -994,7 +1036,8 @@ function savePrefs() {
     const c = S.cfg;
     localStorage.setItem(PREF_KEY, JSON.stringify({
       demSrc: c.demSrc === 'custom' ? 'mapterhorn' : c.demSrc, demZoom: c.demZoom, base: c.base, overlay: c.overlay,
-      crsMode: c.crsMode, cm: c.cm, scaleMode: c.scaleMode, scaleCustom: c.scaleCustom, ve: c.ve, paper: c.paper,
+      crsMode: c.crsMode, cm: c.cm, dxfCrs: c.dxfCrs, dxfCm: c.dxfCm, dxfGrid: c.dxfGrid,
+      scaleMode: c.scaleMode, scaleCustom: c.scaleCustom, ve: c.ve, paper: c.paper,
       dpi: c.dpi, imgFmt: c.imgFmt, theme: c.theme, grid: c.grid, extrema: c.extrema
     }));
   } catch (e) { /* ignore */ }
@@ -1197,7 +1240,7 @@ function makeProjectedDem(o) {
   const gaps = fillGridNaN(arr, w, h, 5);
   return {
     kind: 'grid', w, h, data: arr, bbox: o.bbox, geo: false, name: o.name || '自定义 DEM',
-    attrib: o.attrib || '本地 DEM（数据授权由文件来源决定）', note: o.note || '', gaps,
+    attrib: o.attrib || '本地 DEM（数据授权由文件来源决定）', note: o.note || '', gaps, gridResM: o.gridResM,
     toGrid: o.toGrid, inv: o.inv
   };
 }
@@ -1418,7 +1461,10 @@ async function loadCustomDemFile(file) {
     return parseGridJsonDem(j, file.name);
   }
   if (ext === 'xyz' || ext === 'csv' || ext === 'txt') return parseXyzDem(await readTextSmart(file), file.name);
-  throw new Error('不支持的 DEM 文件格式：.' + ext + '（支持 GeoTIFF / ASC / XYZ / CSV / 网格 JSON）');
+  if (ext === 'dxf') return parseDxfDemFile(file, {
+    mode: S.cfg.dxfCrs, cm: S.cfg.dxfCm, gridMax: S.cfg.dxfGrid
+  }, (msg) => setDemStatus('busy', msg));
+  throw new Error('不支持的 DEM 文件格式：.' + ext + '（支持 GeoTIFF / ASC / XYZ / CSV / 网格 JSON / DXF 地形图）');
 }
 
 /* ---------------- 地形着色（高程分层 + 山体晕渲） ---------------- */
@@ -1511,7 +1557,7 @@ function estimateGridResM(dem) {
     const dy = (dem.north - dem.south) * MPD / dem.h;
     return Math.max(1, (dx + dy) / 2);
   }
-  return 30;
+  return dem.gridResM || 30;
 }
 async function sampleProfile(rawLine, onProgress) {
   const line = cleanLine(rawLine);
@@ -4099,7 +4145,7 @@ async function runResample(seq) {
     updateStatsUI(); updateHeader(); updateLineUI();
     return;
   }
-  if (S.cfg.demSrc === 'custom' && !S.customDem) { showEmptyProfile('尚未载入自定义 DEM', '请点击「自定义 DEM」卡片或拖入 GeoTIFF / ASC / XYZ / 网格 JSON 文件。'); return; }
+  if (S.cfg.demSrc === 'custom' && !S.customDem) { showEmptyProfile('尚未载入自定义 DEM', '请点击「自定义 DEM」卡片或拖入 GeoTIFF / ASC / XYZ / 网格 JSON / DXF 地形图文件。'); return; }
   const raw = S.line.map(p => p.slice());
   const t0 = performance.now();
   setProfileTag('正在采样高程…', 'busy');
@@ -4166,13 +4212,34 @@ function fillZoomOptions() {
   if (S.cfg.demZoom < src.minZoom || S.cfg.demZoom > src.maxZoom) S.cfg.demZoom = clamp(S.cfg.demZoom, src.minZoom, src.maxZoom);
   sel.value = String(S.cfg.demZoom);
 }
+function renderDxfReport(dem) {
+  const box = $id('dxfReport'); if (!box) return;
+  const r = dem && dem.dxfReport;
+  if (!r) { box.hidden = true; box.innerHTML = ''; return; }
+  const layers = (arr) => arr && arr.length ? arr.join('、') : '—';
+  const lines = [
+    `<span class="dr-line"><b>DXF 解析报告</b> · ${escHtml(r.scenarioLabel)} · ${escHtml(r.crsLabel)}</span>`,
+    `<span class="dr-line">高程点 ${fmtInt(r.points)}（图层：${escHtml(layers(r.layersP))}） · 等高线 ${fmtInt(r.contours)} / ${fmtInt(r.contoursVerts)} 顶点</span>`,
+    `<span class="dr-line">等高线图层：${escHtml(layers(r.layersC))} · 高程范围 ${fmtNum(r.zMin, 1)}–${fmtNum(r.zMax, 1)} m · 格网 ${r.grid}（${fmtNum(r.cell, 1)} m）</span>`,
+    `<span class="dr-line">处理统计：缺高程 ${r.missingZ} · 无效要素 ${r.invalid} · 重复点合并 ${r.duplicates} · 文字掩膜 ${r.maskSkipped} · 块参照 ${r.insertSkipped} · 非数值注记 ${r.textIgnored}</span>`
+  ];
+  for (const w of r.warnings) lines.push(`<span class="dr-line dr-warn">提示：${escHtml(w)}</span>`);
+  box.innerHTML = lines.join(''); box.hidden = false;
+}
+function updateDxfAdvVal() {
+  const el = $id('dxfAdvVal'); if (!el) return;
+  const c = S.cfg, crs = { auto: '自动识别', wgs84: '经纬度', gk3: '高斯3°带', gk6: '高斯6°带', utm: 'UTM' }[c.dxfCrs] || '自动识别';
+  el.textContent = `${crs} · ${c.dxfGrid} 格网`;
+}
 function updateSourceUI() {
   const c = S.cfg, src = DEM_SOURCES[c.demSrc];
   $$('#srcGrid .src-card').forEach(b => { b.classList.toggle('on', b.dataset.src === c.demSrc); });
   $id('demMeta').textContent = c.demSrc === 'custom' ? (S.customDem ? `${S.customDem.w}×${S.customDem.h}` : '未导入') : (src ? (src.tile ? src.resNote : 'GLO-90') : '');
-  $id('customSrcMeta').textContent = S.customDem ? S.customDem.name.slice(0, 14) : 'GeoTIFF / ASC / XYZ';
+  $id('customSrcMeta').textContent = S.customDem ? S.customDem.name.slice(0, 14) : 'GeoTIFF / XYZ / DXF';
   $id('demDrop').classList.toggle('has', !!S.customDem);
-  $id('demDropText').textContent = S.customDem ? `已载入：${S.customDem.name}（点击更换）` : '拖入或点击导入自定义 DEM（.tif / .asc / .xyz / .json）';
+  $id('demDropText').textContent = S.customDem ? `已载入：${S.customDem.name}（点击更换）` : '拖入或点击导入自定义 DEM（.tif / .asc / .xyz / .json / .dxf）';
+  updateDxfAdvVal();
+  renderDxfReport(S.cfg.demSrc === 'custom' ? S.customDem : null);
   updateHeader();
 }
 function selectDemSource(key) {
@@ -4198,6 +4265,7 @@ function fitMapToBBox(bbox) {
 }
 async function importDemFile(file) {
   if (!file) return;
+  renderDxfReport(null);
   setDemStatus('busy', `正在解析 ${file.name}…`);
   setProfileTag('正在解析自定义 DEM…', 'busy');
   try {
@@ -4326,6 +4394,9 @@ function syncControls() {
   $id('chkExtrema').checked = !!c.extrema;
   $id('selCrs').value = c.crsMode;
   $id('inpCm').value = c.cm;
+  $id('selDxfCrs').value = c.dxfCrs;
+  $id('inpDxfCm').value = c.dxfCm;
+  $id('selDxfGrid').value = String(c.dxfGrid);
   $id('btnOverlay').classList.toggle('on', !!c.overlay);
 }
 
@@ -4352,6 +4423,9 @@ function bindAll() {
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) importDemFile(f);
   });
   on('fileDem', 'change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importDemFile(f); });
+  on('selDxfCrs', 'change', e => { S.cfg.dxfCrs = e.target.value; updateDxfAdvVal(); savePrefs(); });
+  on('inpDxfCm', 'change', e => { const v = clamp(+e.target.value || 114, 70, 140); S.cfg.dxfCm = v; e.target.value = v; savePrefs(); });
+  on('selDxfGrid', 'change', e => { S.cfg.dxfGrid = +e.target.value || 512; updateDxfAdvVal(); savePrefs(); });
 
   /* 剖面线 */
   on('btnDraw', 'click', () => enterDrawMode());
@@ -4503,7 +4577,504 @@ function boot() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
-window.__sbj = { S, computeLayout, buildScene, dxfFromScene, buildLineDxf, buildCsv, buildShpFiles, buildDbf, pngWithPhys, sampleProfile, parseImportFiles, runResample, applyLayoutChange, drawProfilePreview, renderProfileTo };
+/* =====================================================================
+   08 · DXF 地形图 → DEM（仅高程点 / 仅等高线 / 点与等高线混合）
+   山边拾记 · 流式解析 + 原投影坐标格网插值，直接接入现有自定义 DEM 接口
+   ===================================================================== */
+
+/* 仅跳过等高线注记的文字掩膜层，如 temp_contour_text_GS01 */
+const DXF_DEM_MASK_RE = /(?:temp.{0,24}(?:text|mask|label)|(?:text|mask|label).{0,24}temp|文字掩膜|注记掩膜|等高线注记遮蔽)/i;
+const DXF_DEM_TYPES = new Set(['POINT', 'TEXT', 'MTEXT', 'LWPOLYLINE', 'POLYLINE', 'LINE', 'SPLINE', 'ARC', 'CIRCLE']);
+
+function _dxfNextLine(text, pos) {
+  const n = text.length;
+  let i = pos;
+  while (i < n) { const ch = text.charCodeAt(i); if (ch === 10 || ch === 13) break; i++; }
+  if (i >= n) return null;
+  const s = text.slice(pos, i);
+  if (text.charCodeAt(i) === 13) i++;
+  if (i < n && text.charCodeAt(i) === 10) i++;
+  return [s, i];
+}
+function _dxfDecodeText(buf) {
+  const head = new TextDecoder('latin1').decode(new Uint8Array(buf, 0, Math.min(buf.byteLength || 0, 12288)));
+  const m = head.match(/\$DWGCODEPAGE\s*\r?\n\s*\d+\s*\r?\n\s*([A-Za-z0-9_]+)/);
+  const cp = m ? m[1].toUpperCase() : '';
+  const enc = /ANSI_936|GBK|GB2312|GB18030/i.test(cp) ? 'gb18030' : 'utf-8';
+  let text;
+  try { text = new TextDecoder(enc, { fatal: enc === 'utf-8' }).decode(buf); }
+  catch (e) { text = new TextDecoder('gb18030').decode(buf); }
+  return { text, cp, enc };
+}
+function _dxfNum(v) { const x = parseFloat(v); return isFinite(x) ? x : NaN; }
+function _dxfValidCoord(x, y) { return isFinite(x) && isFinite(y) && Math.abs(x) < 1e9 && Math.abs(y) < 1e9; }
+function _dxfValidZ(z) { return isFinite(z) && z > -600 && z < 9000; }
+function _dxfExpandBulge(pts, bulges, closed) {
+  if (!bulges || !bulges.length || !bulges.some(b => isFinite(b) && Math.abs(b) > 1e-12)) return pts;
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], bl = bulges[i] || 0;
+    out.push(a);
+    if (bl && (i < pts.length - 1 || closed) && _dxfValidCoord(b[0], b[1])) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
+      if (ch > 1e-9 && Math.abs(bl) < 100) {
+        const theta = 4 * Math.atan(bl), r = ch / (2 * Math.sin(Math.abs(theta) / 2));
+        const h = (ch / 2) / Math.tan(theta / 2), nx = -dy / ch, ny = dx / ch;
+        const cx = (a[0] + b[0]) / 2 + nx * h, cy = (a[1] + b[1]) / 2 + ny * h;
+        const a1 = Math.atan2(a[1] - cy, a[0] - cx), n = Math.max(2, Math.ceil(Math.abs(theta) / (Math.PI / 18)));
+        for (let k = 1; k < n; k++) { const ang = a1 + theta * k / n; out.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]); }
+      }
+    }
+  }
+  if (closed && out.length > 2) {
+    const f = out[0], l = out[out.length - 1];
+    if (Math.hypot(f[0] - l[0], f[1] - l[1]) > 1e-9) out.push([f[0], f[1]]);
+  }
+  return out;
+}
+function _dxfArcSamples(cx, cy, r, a0, a1) {
+  if (!_dxfValidCoord(cx, cy) || !isFinite(r) || r <= 0) return [];
+  let sweep = a1 - a0; while (sweep <= 0) sweep += 360; while (sweep > 360) sweep -= 360;
+  if (sweep === 0) sweep = 360;
+  const n = clamp(Math.ceil(sweep / 4), 4, 180), out = [];
+  for (let i = 0; i <= n; i++) { const a = (a0 + sweep * i / n) * RAD; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return out;
+}
+function _dxfElevText(s) {
+  if (!s) return NaN;
+  const t = String(s).replace(/\\[A-Za-z][^;]*;|\\P|[{}]/gi, '').replace(/^\s*(?:H\s*=|高程\s*[:：=]?\s*)?([+-]?\d+(?:\.\d+)?)\s*(?:m|米)?\s*$/i, '$1');
+  const v = parseFloat(t);
+  return /^[+-]?\d+(?:\.\d+)?$/.test(String(t).trim()) && _dxfValidZ(v) ? v : NaN;
+}
+
+/* ---------------- 1. 流式扫描 DXF 实体 ---------------- */
+function scanDxfTopo(text, onProgress) {
+  let pos = 0, lineNo = 0, sec = '', cur = null, insunits = 0;
+  const points = [], contours = [];
+  const stats = {
+    entities: 0, points: 0, contours: 0, missingZ: 0, invalid: 0, duplicates: 0,
+    maskSkipped: 0, insertSkipped: 0, textIgnored: 0, totalVerts: 0,
+    layersP: new Set(), layersC: new Set(), maskLayers: new Set(), zMin: Infinity, zMax: -Infinity
+  };
+  const addPoint = (x, y, z, layer) => {
+    if (!_dxfValidCoord(x, y) || !_dxfValidZ(z)) { stats.invalid++; return; }
+    points.push([x, y, z]); stats.points++; stats.layersP.add(layer);
+    if (z < stats.zMin) stats.zMin = z; if (z > stats.zMax) stats.zMax = z;
+  };
+  const addContour = (pts, z, layer) => {
+    if (!_dxfValidZ(z)) { stats.missingZ++; return; }
+    const clean = []; let len = 0;
+    for (const p of pts) {
+      if (!p || !_dxfValidCoord(p[0], p[1])) continue;
+      const last = clean[clean.length - 1];
+      if (last) {
+        const d = Math.hypot(p[0] - last[0], p[1] - last[1]);
+        if (d < 1e-6) continue;
+        len += d;
+      }
+      clean.push(p);
+    }
+    if (clean.length < 2 || len < 1e-3) { stats.invalid++; return; }
+    const flat = new Float64Array(clean.length * 2);
+    for (let i = 0; i < clean.length; i++) { flat[i * 2] = clean[i][0]; flat[i * 2 + 1] = clean[i][1]; }
+    contours.push({ pts: flat, z, layer });
+    stats.contours++; stats.totalVerts += clean.length; stats.layersC.add(layer);
+    if (z < stats.zMin) stats.zMin = z; if (z > stats.zMax) stats.zMax = z;
+  };
+  const classify = (e) => {
+    if (!e) return;
+    const layer = e.layer || '0', t = e.t;
+    if (DXF_DEM_MASK_RE.test(layer)) { stats.maskSkipped++; stats.maskLayers.add(layer); return; }
+    if (!DXF_DEM_TYPES.has(t)) return;
+    if (t === 'INSERT') { stats.insertSkipped++; return; }
+    stats.entities++;
+    if (t === 'POINT') {
+      const z = isFinite(e.z30) ? e.z30 : e.z38;
+      if (!_dxfValidZ(z)) { stats.missingZ++; return; }
+      addPoint(e.xs[0], e.ys[0], z, layer);
+    } else if (t === 'TEXT' || t === 'MTEXT') {
+      const zTxt = _dxfElevText(e.text);
+      const z = isFinite(e.z30) ? e.z30 : (isFinite(e.z38) ? e.z38 : zTxt);
+      if (isFinite(z)) addPoint(e.xs[0], e.ys[0], z, layer);
+      else stats.textIgnored++;
+    } else if (t === 'LWPOLYLINE') {
+      const n = Math.min(e.xs.length, e.ys.length);
+      const verts = [];
+      for (let i = 0; i < n; i++) verts.push([e.xs[i], e.ys[i]]);
+      const pts = _dxfExpandBulge(verts, e.bulges, (e.flags & 1) === 1);
+      addContour(pts, e.z38, layer);
+    } else if (t === 'POLYLINE') {
+      const hasV = e.vxs && e.vxs.length >= 2;
+      const xs = hasV ? e.vxs : e.xs, ys = hasV ? e.vys : e.ys;
+      const n = Math.min(xs.length, ys.length), verts = [];
+      for (let i = 0; i < n; i++) verts.push([xs[i], ys[i]]);
+      const z = isFinite(e.z38) ? e.z38 : (e.vzs || []).find(_dxfValidZ);
+      addContour(_dxfExpandBulge(verts, hasV ? e.vbulges : e.bulges, (e.flags & 1) === 1), z, layer);
+    } else if (t === 'LINE') {
+      let z = e.z38;
+      if (!isFinite(z) && isFinite(e.z30) && isFinite(e.z31)) {
+        z = Math.abs(e.z30 - e.z31) < 1e-4 ? e.z30 : NaN; // 两端不等高的 3D 直线不是等高线
+      }
+      if (!isFinite(z)) { stats.missingZ++; return; }
+      addContour([[e.xs[0], e.ys[0]], [e.x2, e.y2]], z, layer);
+    } else if (t === 'SPLINE') {
+      const fx = e.fxs || [], fy = e.fys || [];
+      const xs = fx.length >= 2 ? fx : e.xs, ys = fy.length >= 2 ? fy : e.ys;
+      const n = Math.min(xs.length, ys.length), verts = [];
+      for (let i = 0; i < n; i++) verts.push([xs[i], ys[i]]);
+      addContour(verts, e.z38, layer);
+    } else if (t === 'ARC' || t === 'CIRCLE') {
+      addContour(_dxfArcSamples(e.xs[0], e.ys[0], e.r, e.a0, isFinite(e.a1) ? e.a1 : (e.a0 + 360)), e.z38, layer);
+    }
+  };
+  const newEntity = (type) => ({
+    t: type, layer: '0', z38: NaN, z30: NaN, z31: NaN, x2: NaN, y2: NaN,
+    flags: 0, r: NaN, a0: NaN, a1: NaN, text: '',
+    xs: [], ys: [], bulges: [], fxs: [], fys: [],
+    vxs: [], vys: [], vzs: [], vbulges: [], inVertex: false, skipGroups: false
+  });
+  let lastProgress = 0;
+  const pair = () => {
+    const a = _dxfNextLine(text, pos); if (!a) return null;
+    const b = _dxfNextLine(text, a[1]); if (!b) return null;
+    pos = b[1]; lineNo += 2;
+    const c = parseInt(a[0], 10);
+    return isFinite(c) ? [c, b[0]] : null;
+  };
+  while (pos < text.length) {
+    const p = pair(); if (!p) break;
+    let c = p[0], v = p[1];
+    if (c === 0) {
+      const type = v.trim();
+      if (type === 'EOF') { if (cur) { classify(cur); cur = null; } break; }
+      if (type === 'SECTION') {
+        if (cur) { classify(cur); cur = null; }
+        const q = pair(); sec = q && q[0] === 2 ? q[1].trim().toUpperCase() : '';
+        continue;
+      }
+      if (type === 'ENDSEC') {
+        if (cur) { classify(cur); cur = null; }
+        sec = ''; continue;
+      }
+      if (sec !== 'ENTITIES') continue;
+      if (type === 'VERTEX' && cur && cur.t === 'POLYLINE') { cur.inVertex = true; cur.skipGroups = false; continue; }
+      if (type === 'SEQEND') { if (cur) cur.skipGroups = true; continue; }
+      if (cur) { classify(cur); cur = null; }
+      cur = newEntity(type);
+      continue;
+    }
+    if (sec === 'HEADER') {
+      if (c === 9 && v.trim() === '$INSUNITS') { const q = pair(); if (q && q[0] === 70) insunits = parseInt(q[1], 10) || 0; }
+      continue;
+    }
+    if (sec !== 'ENTITIES' || !cur || cur.skipGroups) continue;
+    const num = _dxfNum(v);
+    if (c === 8) cur.layer = v.trim();
+    else if (c === 38) { if (cur.inVertex) { /* 顶点标高见 30 */ } else cur.z38 = num; }
+    else if (c === 30) { if (cur.inVertex) cur.vzs.push(num); else cur.z30 = num; }
+    else if (c === 31) cur.z31 = num;
+    else if (c === 10) { if (cur.inVertex) cur.vxs.push(num); else cur.xs.push(num); }
+    else if (c === 20) { if (cur.inVertex) cur.vys.push(num); else cur.ys.push(num); }
+    else if (c === 11) { if (cur.t === 'SPLINE') cur.fxs.push(num); else cur.x2 = num; }
+    else if (c === 21) { if (cur.t === 'SPLINE') cur.fys.push(num); else cur.y2 = num; }
+    else if (c === 40) cur.r = num;
+    else if (c === 50) cur.a0 = num;
+    else if (c === 51) cur.a1 = num;
+    else if (c === 70) cur.flags |= isFinite(num) ? Math.round(num) : 0;
+    else if (c === 42) {
+      if (cur.inVertex) cur.vbulges.push(num);
+      else if (cur.t === 'LWPOLYLINE' || cur.t === 'POLYLINE') cur.bulges.push(num);
+    }
+    else if (c === 1 || c === 3) cur.text += v.trim();
+    if (onProgress && lineNo - lastProgress > 500000) { lastProgress = lineNo; onProgress(`正在扫描 DXF 图元 · ${fmtInt(lineNo / 2)} 组码`, 0); }
+  }
+  if (cur) classify(cur);
+  return { points, contours, stats, insunits };
+}
+
+/* ---------------- 2. 坐标系识别与正反算 ---------------- */
+function makeDxfCrsTransform(xMin, yMin, xMax, yMax, samplePts, opts) {
+  if (![xMin, xMax, yMin, yMax].every(isFinite)) throw new Error('DXF 中没有可用于定位坐标系的有效高程要素，请确认点 Z 坐标或等高线标高（组码 38）');
+  const mode = opts.mode || 'auto', cmFb = +opts.cm || 114;
+  const cx = (xMin + xMax) / 2, cy = (yMin + yMax) / 2;
+  const samples = [[xMin, yMin], [xMax, yMin], [xMin, yMax], [xMax, yMax], [cx, cy]].concat((samplePts || []).slice(0, 8));
+  const geoLike = samples.every(p => _dxfValidCoord(p[0], p[1]) && p[0] >= -180.001 && p[0] <= 180.001 && p[1] >= -90.001 && p[1] <= 90.001);
+  if (mode === 'wgs84') {
+    if (!geoLike) throw new Error(`已选「WGS84 经纬度」，但 DXF 坐标超出 ±180 / ±90（例如 X=${xMin.toFixed(1)}, Y=${yMin.toFixed(1)}），请改用自动识别或投影坐标系`);
+    return { geographic: true, label: 'WGS84 / CGCS2000 经纬度', toWgs: (x, y) => [x, y], fromWgs: (lon, lat) => [lon, lat], warnings: [] };
+  }
+  if (geoLike) {
+    if (mode !== 'auto') throw new Error(`所选坐标系为投影坐标，但 DXF 坐标位于经纬度范围（${xMin.toFixed(4)}..${xMax.toFixed(4)}），请改用「自动识别」或「WGS84 经纬度」`);
+    return { geographic: true, label: 'WGS84 / CGCS2000 经纬度（自动识别）', toWgs: (x, y) => [x, y], fromWgs: (lon, lat) => [lon, lat], warnings: [] };
+  }
+  const useUtm = mode === 'utm';
+  let plan = null;
+  for (const p of samples) { plan = gkAxisOf(p[0], p[1], cmFb, useUtm); if (plan) break; }
+  if (!plan) throw new Error(`无法识别 DXF 投影坐标（示例 X=${xMin.toFixed(1)}, Y=${yMin.toFixed(1)}）。请确认其为高斯-克吕格 / UTM 米制坐标，并在「DXF 地形图选项」中手动指定坐标系与中央经线`);
+  let cm, k0 = 1, fe = 500000, fn = 0, zone = plan.zone, label;
+  if (useUtm) {
+    k0 = 0.9996;
+    cm = plan.zone ? plan.zone * 6 - 183 : cmFb;
+    zone = plan.zone || Math.round((cm + 183) / 6);
+    label = `WGS84 UTM ${zone} 带（中央经线 ${cm}°E）→ WGS84`;
+  } else {
+    const zm = mode === 'gk6' ? 'gk6' : mode === 'gk3' ? 'gk3' : 'auto';
+    cm = plan.zone ? gkZoneCM(plan.zone, zm) : cmFb;
+    label = `CGCS2000 高斯-克吕格${plan.zone ? ' ' + plan.zone + ' 带' : ''}（中央经线 ${cm}°E）→ WGS84`;
+  }
+  if (!isFinite(cm) || cm < 60 || cm > 160) throw new Error(`中央经线取值异常（${cm}°E），请检查带号或手动指定中央经线`);
+  const toWgs = (x, y) => {
+    let e = plan.swapped ? y : x, n = plan.swapped ? x : y;
+    if (plan.zone) e -= plan.zone * 1e6;
+    return tmToWgs84(e, n, cm, fe, fn, k0);
+  };
+  const fromWgs = (lon, lat) => {
+    const xy = wgs84ToTm(lon, lat, cm, fe, fn, k0);
+    const E = xy[0] + (plan.zone ? plan.zone * 1e6 : 0), N = xy[1];
+    return plan.swapped ? [N, E] : [E, N];
+  };
+  const warnings = [];
+  let outChina = 0;
+  for (const p of samples.slice(0, 5)) {
+    const ll = toWgs(p[0], p[1]);
+    if (!_dxfValidCoord(ll[0], ll[1]) || Math.abs(ll[0]) > 180 || Math.abs(ll[1]) > 85) {
+      throw new Error(`坐标反算结果异常（${ll[0].toFixed(2)}, ${ll[1].toFixed(2)}），请核对带号 / 中央经线 / 3° 或 6° 带设置`);
+    }
+    if (ll[0] < 70 || ll[0] > 140 || ll[1] < 15 || ll[1] > 55) outChina++;
+  }
+  if (outChina > 0) warnings.push('反算结果超出中国常见经纬度范围，请确认带号与中央经线是否正确');
+  return { geographic: false, label, toWgs, fromWgs, warnings };
+}
+
+/* ---------------- 3. 去重 / 等高线重采样 / 格网插值 ---------------- */
+function _dxfKey(x, y, step) { return Math.round(x / step) + ',' + Math.round(y / step); }
+
+async function buildDxfDemGrid(parsed, crs, opts, onProgress) {
+  const { points, contours, stats, insunits } = parsed;
+  const allX = [], allY = [];
+  for (const p of points) { allX.push(p[0]); allY.push(p[1]); }
+  for (const c of contours) { const a = c.pts; for (let i = 0; i < a.length; i += 2) { allX.push(a[i]); allY.push(a[i + 1]); } }
+  if (!allX.length) throw new Error('DXF 中没有可用于生成 DEM 的有效高程要素');
+  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+  for (let i = 0; i < allX.length; i++) { const x = allX[i], y = allY[i]; if (x < xMin) xMin = x; if (x > xMax) xMax = x; if (y < yMin) yMin = y; if (y > yMax) yMax = y; }
+  const samplePts = points.slice(0, 10).map(p => [p[0], p[1]]);
+  const spanX = xMax - xMin, spanY = yMax - yMin;
+  if (!(spanX > 0 && spanY > 0)) throw new Error('DXF 高程要素坐标范围退化（无有效平面跨度），无法生成 DEM 格网');
+  const warnings = crs.warnings.slice();
+
+  // 统一转为局部米制坐标（投影坐标直接平移，经纬度按中心纬度量纲换算）
+  let toMetric, fromMetric;
+  if (crs.geographic) {
+    const lon0 = (xMin + xMax) / 2, lat0 = (yMin + yMax) / 2;
+    const sx = MPD * Math.cos(lat0 * RAD), sy = MPD;
+    toMetric = (x, y) => [(x - lon0) * sx, (y - lat0) * sy];
+    fromMetric = (X, Y) => [lon0 + X / sx, lat0 + Y / sy];
+  } else {
+    toMetric = (x, y) => [x - xMin, y - yMin];
+    fromMetric = (X, Y) => [X + xMin, Y + yMin];
+  }
+  let mxMin = Infinity, mxMax = -Infinity, myMin = Infinity, myMax = -Infinity;
+  for (let i = 0; i < allX.length; i++) {
+    const [X, Y] = toMetric(allX[i], allY[i]);
+    if (X < mxMin) mxMin = X; if (X > mxMax) mxMax = X; if (Y < myMin) myMin = Y; if (Y > myMax) myMax = Y;
+  }
+  allX.length = 0; allY.length = 0;
+
+  const scenario = points.length > 0 && contours.length > 0 ? 'mixed' : (points.length > 0 ? 'points' : 'contours');
+  const scenarioLabel = scenario === 'mixed' ? '高程点 + 等高线混合' : (scenario === 'points' ? '仅高程点' : '仅等高线');
+  if (scenario === 'points' && points.length < 3) throw new Error(`仅识别到 ${points.length} 个高程点，至少需要 3 个高程点才能插值 DEM`);
+  if (scenario === 'contours' && contours.length === 0) throw new Error('DXF 中未识别到带高程的等高线或高程点');
+
+  const target = +opts.gridMax || 512;
+  const areaM2 = (mxMax - mxMin) * (myMax - myMin);
+  const meanSpacing = scenario === 'points' ? Math.sqrt(areaM2 / Math.max(1, points.length)) : 0;
+  let cell = Math.max((mxMax - mxMin) / target, (myMax - myMin) / target, 0.5);
+  if (scenario === 'points') cell = Math.max(cell, meanSpacing / 3);
+  if (scenario !== 'points') cell = Math.max(cell, 0.5);
+  const w = clamp(Math.ceil((mxMax - mxMin) / cell) + 2, 16, 768);
+  const h = clamp(Math.ceil((myMax - myMin) / cell) + 2, 16, 768);
+  cell = Math.max((mxMax - mxMin) / (w - 2), (myMax - myMin) / (h - 2), 0.01);
+  const gx0 = mxMin - cell, gy1 = myMax + cell;
+  if (onProgress) onProgress(`构建 ${w}×${h} 格网（${cell.toFixed(1)} m）…`, 0.25);
+
+  // 收集统一采样集合：spot 点权重更高，等高线按步长重采样
+  const sX = [], sY = [], sZ = [], sW = [];
+  const dupMap = new Map();
+  const dupStep = Math.max(0.05, Math.min(cell / 20, 0.2));
+  for (const p of points) {
+    const [X, Y] = toMetric(p[0], p[1]);
+    const key = _dxfKey(X, Y, dupStep);
+    const rec = dupMap.get(key);
+    if (rec) { rec.sum += p[2]; rec.cnt++; stats.duplicates++; }
+    else {
+      const idx = sX.length;
+      sX.push(X); sY.push(Y); sZ.push(p[2]); sW.push(scenario === 'points' ? 1 : 2.4);
+      dupMap.set(key, { idx, sum: p[2], cnt: 1 });
+    }
+  }
+  for (const rec of dupMap.values()) sZ[rec.idx] = rec.sum / rec.cnt;
+
+  const stepContour = Math.max(0.4 * cell, Math.min(2, cell / 2));
+  const maxContourSamples = 360000;
+  let totalContourLen = 0;
+  for (const c of contours) {
+    const a = c.pts, n = a.length / 2;
+    for (let i = 1; i < n; i++) totalContourLen += Math.hypot(a[i * 2] - a[(i - 1) * 2], a[i * 2 + 1] - a[(i - 1) * 2 + 1]);
+  }
+  const estSamples = Math.ceil(totalContourLen / stepContour);
+  const step = estSamples > maxContourSamples ? stepContour * (estSamples / maxContourSamples) : stepContour;
+  for (let ci = 0; ci < contours.length; ci++) {
+    const a = contours[ci].pts, z = contours[ci].z, n = a.length / 2;
+    if (n < 2) continue;
+    let [px, py] = toMetric(a[0], a[1]);
+    sX.push(px); sY.push(py); sZ.push(z); sW.push(1);
+    let lastX = px, lastY = py;
+    for (let i = 1; i < n; i++) {
+      const [qx, qy] = toMetric(a[i * 2], a[i * 2 + 1]);
+      const d = Math.hypot(qx - lastX, qy - lastY);
+      if (d >= step) {
+        const k = Math.floor(d / step);
+        for (let j = 1; j <= k; j++) {
+          const t = j * step / d;
+          sX.push(lerp(lastX, qx, t)); sY.push(lerp(lastY, qy, t)); sZ.push(z); sW.push(1);
+        }
+        lastX = lastX + (qx - lastX) * (k * step / d);
+        lastY = lastY + (qy - lastY) * (k * step / d);
+      }
+      if (Math.hypot(qx - sX[sX.length - 1], qy - sY[sY.length - 1]) > 1e-6) {
+        sX.push(qx); sY.push(qy); sZ.push(z); sW.push(1); lastX = qx; lastY = qy;
+      }
+    }
+    if (ci % 120 === 0 && onProgress) onProgress(`重采样等高线 ${ci + 1}/${contours.length}…`, 0.35);
+  }
+
+  // 空间桶索引
+  const searchCell = scenario === 'points' ? Math.max(cell, meanSpacing) : cell;
+  const rings = 4, radius = searchCell * (rings + 0.2), eps2 = (0.3 * searchCell) ** 2;
+  const bins = new Map();
+  for (let i = 0; i < sX.length; i++) {
+    const bx = Math.floor((sX[i] - gx0) / searchCell), by = Math.floor((gy1 - sY[i]) / searchCell);
+    const key = (bx + 64) * 4096 + (by + 64);
+    let arr = bins.get(key); if (!arr) { arr = []; bins.set(key, arr); }
+    arr.push(i);
+  }
+  if (onProgress) onProgress(`插值 ${w}×${h} 高程格网…`, 0.5);
+  const data = new Float32Array(w * h);
+  for (let r = 0; r < h; r++) {
+    const Y = gy1 - (r + 0.5) * cell, by = Math.floor((gy1 - Y) / searchCell);
+    for (let c = 0; c < w; c++) {
+      const X = gx0 + (c + 0.5) * cell, bx = Math.floor((X - gx0) / searchCell);
+      let sum = 0, wsum = 0;
+      for (let dr = -rings; dr <= rings; dr++) for (let dc = -rings; dc <= rings; dc++) {
+        const arr = bins.get((bx + dc + 64) * 4096 + (by + dr + 64));
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) {
+          const idx = arr[k], dx = sX[idx] - X, dy = sY[idx] - Y, d2 = dx * dx + dy * dy;
+          if (d2 > radius * radius) continue;
+          const wt = sW[idx] / (d2 + eps2);
+          sum += sZ[idx] * wt; wsum += wt;
+        }
+      }
+      if (wsum > 0) data[r * w + c] = sum / wsum;
+    }
+    if (r % 48 === 0) {
+      if (onProgress) onProgress(`插值 ${w}×${h} 高程格网 · ${Math.round(r / h * 100)}%`, 0.5 + 0.45 * r / h);
+      await new Promise(res => setTimeout(res, 0));
+    }
+  }
+  //  remaining NaN：多源 BFS 最近有效格网填充（避免填 0 造成假海平面）
+  const queue = new Int32Array(w * h); let qh = 0, qt = 0;
+  for (let i = 0; i < data.length; i++) if (isFinite(data[i])) queue[qt++] = i;
+  const dx8 = [1, -1, 0, 0, 1, 1, -1, -1], dy8 = [0, 0, 1, -1, 1, -1, 1, -1];
+  while (qh < qt) {
+    const k = queue[qh++], r = Math.floor(k / w), c = k - r * w, v = data[k];
+    for (let d = 0; d < 8; d++) {
+      const rr = r + dy8[d], cc = c + dx8[d]; if (rr < 0 || cc < 0 || rr >= h || cc >= w) continue;
+      const nk = rr * w + cc; if (isFinite(data[nk])) continue;
+      data[nk] = v; queue[qt++] = nk;
+    }
+  }
+  if (qt < w * h) { let k = 0, v = stats.zMin; for (; k < data.length; k++) if (isFinite(data[k])) { v = data[k]; break; } for (; k < data.length; k++) if (!isFinite(data[k])) data[k] = v; }
+
+  // 反算四角得到 WGS84 bbox 与 toGrid / inv（与自定义 DEM 接口完全一致）
+  const llList = [];
+  for (const [X, Y] of [[gx0, gy1], [gx0 + w * cell, gy1], [gx0, gy1 - h * cell], [gx0 + w * cell, gy1 - h * cell]]) {
+    llList.push(crs.toWgs(...fromMetric(X, Y)));
+  }
+  const bbox = [
+    Math.min(...llList.map(p => p[0])), Math.min(...llList.map(p => p[1])),
+    Math.max(...llList.map(p => p[0])), Math.max(...llList.map(p => p[1]))
+  ];
+  if (bbox.some(v => !isFinite(v)) || bbox[2] <= bbox[0] || bbox[3] <= bbox[1]) throw new Error('DXF 坐标转换后覆盖范围异常，请检查坐标系设置');
+  const toGrid = (lon, lat) => {
+    const xy = crs.fromWgs(lon, lat); const [X, Y] = toMetric(xy[0], xy[1]);
+    return [(X - gx0) / cell - 0.5, (gy1 - Y) / cell - 0.5];
+  };
+  const inv = (c, r) => {
+    const [X, Y] = fromMetric(gx0 + (c + 0.5) * cell, gy1 - (r + 0.5) * cell);
+    return crs.toWgs(X, Y);
+  };
+  const zVals = []; for (let i = 0; i < data.length; i += Math.max(1, Math.floor(data.length / 4000))) zVals.push(data[i]);
+  zVals.sort((a, b) => a - b);
+  const zLo = zVals[Math.floor(zVals.length * 0.02)], zHi = zVals[Math.floor(zVals.length * 0.98)];
+
+  if (scenario === 'points' && meanSpacing > 60) warnings.push(`高程点较稀疏（平均点距约 ${meanSpacing.toFixed(0)} m，仅 ${points.length} 点），插值地形仅供参考，建议补充等高线或加密测点`);
+  if (scenario === 'contours') {
+    const zSet = new Set(contours.map(c => Math.round(c.z * 10) / 10));
+    if (zSet.size <= 2) warnings.push(`等高线仅含 ${zSet.size} 个高程值（${Array.from(zSet).join(' / ')} m），生成地形接近平面`);
+  }
+  if (stats.missingZ) warnings.push(`${stats.missingZ} 个要素缺少高程（POINT 无 Z、等高线无组码 38 或 3D LINE 两端不等高），已跳过`);
+  if (stats.invalid) warnings.push(`${stats.invalid} 个要素坐标无效或几何退化，已跳过`);
+  if (stats.duplicates) warnings.push(`${stats.duplicates} 个重复高程点已按同位置求平均合并`);
+  if (stats.maskSkipped) warnings.push(`已忽略文字掩膜层 ${Array.from(stats.maskLayers).join('、')}（${stats.maskSkipped} 条闭合轮廓）`);
+  if (insunits && insunits !== 6 && !crs.geographic) warnings.push(`文件 $INSUNITS=${insunits}，但坐标量级符合米制投影，按米处理`);
+
+  const report = {
+    scenario, scenarioLabel, crsLabel: crs.label, grid: `${w}×${h}`, cell,
+    points: points.length, contours: contours.length, contoursVerts: stats.totalVerts,
+    layersP: Array.from(stats.layersP), layersC: Array.from(stats.layersC),
+    missingZ: stats.missingZ, invalid: stats.invalid, duplicates: stats.duplicates,
+    maskSkipped: stats.maskSkipped, insertSkipped: stats.insertSkipped, textIgnored: stats.textIgnored,
+    zMin: stats.zMin, zMax: stats.zMax, zLo, zHi, warnings
+  };
+  const dem = makeProjectedDem({
+    w, h, data, bbox, toGrid, inv, name: '', note: '', attrib: '',
+    gridResM: cell
+  });
+  dem.name = (opts.fileName || 'DXF 地形图').replace(/\.dxf$/i, '') + '（DXF 地形图）';
+  dem.attrib = `本地 DXF 地形图数字化插值（${scenarioLabel}，数据授权由文件来源决定；非实测断面）`;
+  dem.note = `${scenarioLabel} · ${points.length} 高程点 / ${contours.length} 等高线 · ${w}×${h}（${cell.toFixed(1)} m）`;
+  dem.dxfReport = report;
+  return dem;
+}
+
+/* ---------------- 4. 入口：读取 DXF 文件并生成 DEM ---------------- */
+async function parseDxfDemFile(file, opts, onProgress) {
+  const buf = await file.arrayBuffer();
+  const dec = _dxfDecodeText(buf);
+  if (onProgress) onProgress('正在解码 DXF 文本…', 0.02);
+  const parsed = scanDxfTopo(dec.text, onProgress);
+  dec.text = null; // 释放大文本内存
+  if (!parsed.points.length && !parsed.contours.length) {
+    let hint = 'DXF 高程通常存于 POINT 的 Z 坐标（组码 30）、LWPOLYLINE / POLYLINE 的标高（组码 38）或数值高程注记 TEXT';
+    if (parsed.stats.missingZ) hint += `；已发现 ${parsed.stats.missingZ} 个要素缺少高程值`;
+    if (parsed.stats.maskSkipped) hint += `；已跳过文字掩膜层 ${Array.from(parsed.stats.maskLayers).join('、')}`;
+    throw new Error(`未在 DXF 中找到带高程的点或等高线（共扫描 ${parsed.stats.entities} 个相关图元）。${hint}`);
+  }
+  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+  const take = (x, y) => { if (x < xMin) xMin = x; if (x > xMax) xMax = x; if (y < yMin) yMin = y; if (y > yMax) yMax = y; };
+  for (const p of parsed.points) take(p[0], p[1]);
+  for (const c of parsed.contours) {
+    const a = c.pts, n = a.length / 2, stride = Math.max(1, Math.floor(n / 8));
+    for (let i = 0; i < n; i += stride) take(a[i * 2], a[i * 2 + 1]);
+    take(a[(n - 1) * 2], a[(n - 1) * 2 + 1]);
+  }
+  if (![xMin, xMax, yMin, yMax].every(isFinite)) throw new Error('DXF 高程要素坐标范围异常');
+  const crs = makeDxfCrsTransform(xMin, yMin, xMax, yMax, parsed.points, opts || {});
+  return buildDxfDemGrid(parsed, crs, Object.assign({}, opts, { fileName: file.name }), onProgress);
+}
+
+window.__sbj = { S, computeLayout, buildScene, dxfFromScene, buildLineDxf, buildCsv, buildShpFiles, buildDbf, pngWithPhys, sampleProfile, parseImportFiles, runResample, applyLayoutChange, drawProfilePreview, renderProfileTo, scanDxfTopo, makeDxfCrsTransform, buildDxfDemGrid, parseDxfDemFile, loadCustomDemFile, importDemFile };
 
 })();
 </script>
